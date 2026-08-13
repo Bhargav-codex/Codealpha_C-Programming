@@ -1,0 +1,267 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define FILE_NAME "bank.dat"
+
+
+struct Account {
+    int accountNumber;
+    char name[50];
+    float balance;
+};
+
+
+void createAccount();
+void deposit();
+void withdraw();
+void balanceEnquiry();
+
+int main() {
+    int choice;
+
+    do {
+        printf("\n====================================\n");
+        printf("       BANK ACCOUNT MANAGEMENT\n");
+        printf("====================================\n");
+        printf("1. Create Account\n");
+        printf("2. Deposit Money\n");
+        printf("3. Withdraw Money\n");
+        printf("4. Balance Enquiry\n");
+        printf("5. Exit\n");
+        printf("====================================\n");
+
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+
+            case 1:
+                createAccount();
+                break;
+
+            case 2:
+                deposit();
+                break;
+
+            case 3:
+                withdraw();
+                break;
+
+            case 4:
+                balanceEnquiry();
+                break;
+
+            case 5:
+                printf("\nThank you for using the Banking System!\n");
+                break;
+
+            default:
+                printf("\nInvalid choice! Please try again.\n");
+        }
+
+    } while (choice != 5);
+
+    return 0;
+}
+
+
+
+
+void createAccount() {
+
+    struct Account acc;
+    FILE *fp;
+
+    fp = fopen(FILE_NAME, "ab");
+
+    if (fp == NULL) {
+        printf("\nError opening file!\n");
+        return;
+    }
+
+    printf("\nEnter Account Number: ");
+    scanf("%d", &acc.accountNumber);
+
+    printf("Enter Account Holder Name: ");
+    scanf(" %[^\n]", acc.name);
+
+    printf("Enter Initial Balance: ");
+    scanf("%f", &acc.balance);
+
+    if (acc.balance < 0) {
+        printf("\nInitial balance cannot be negative.\n");
+        fclose(fp);
+        return;
+    }
+
+    fwrite(&acc, sizeof(struct Account), 1, fp);
+
+    fclose(fp);
+
+    printf("\nAccount created successfully!\n");
+}
+
+
+
+
+void deposit() {
+
+    struct Account acc;
+    FILE *fp;
+
+    int accountNumber;
+    float amount;
+    int found = 0;
+
+    fp = fopen(FILE_NAME, "rb+");
+
+    if (fp == NULL) {
+        printf("\nNo bank accounts found.\n");
+        return;
+    }
+
+    printf("\nEnter Account Number: ");
+    scanf("%d", &accountNumber);
+
+    printf("Enter amount to deposit: ");
+    scanf("%f", &amount);
+
+    if (amount <= 0) {
+        printf("\nAmount must be greater than zero.\n");
+        fclose(fp);
+        return;
+    }
+
+    while (fread(&acc, sizeof(struct Account), 1, fp)) {
+
+        if (acc.accountNumber == accountNumber) {
+
+            acc.balance += amount;
+
+            fseek(fp, -sizeof(struct Account), SEEK_CUR);
+
+            fwrite(&acc, sizeof(struct Account), 1, fp);
+
+            found = 1;
+
+            printf("\nDeposit successful!\n");
+            printf("Deposited Amount : %.2f\n", amount);
+            printf("New Balance      : %.2f\n", acc.balance);
+
+            break;
+        }
+    }
+
+    fclose(fp);
+
+    if (!found) {
+        printf("\nAccount not found!\n");
+    }
+
+void withdraw() {
+
+    struct Account acc;
+    FILE *fp;
+
+    int accountNumber;
+    float amount;
+    int found = 0;
+
+    fp = fopen(FILE_NAME, "rb+");
+
+    if (fp == NULL) {
+        printf("\nNo bank accounts found.\n");
+        return;
+    }
+
+    printf("\nEnter Account Number: ");
+    scanf("%d", &accountNumber);
+
+    printf("Enter amount to withdraw: ");
+    scanf("%f", &amount);
+
+    if (amount <= 0) {
+        printf("\nAmount must be greater than zero.\n");
+        fclose(fp);
+        return;
+    }
+
+    while (fread(&acc, sizeof(struct Account), 1, fp)) {
+
+        if (acc.accountNumber == accountNumber) {
+
+            found = 1;
+
+            if (amount > acc.balance) {
+
+                printf("\nInsufficient balance!\n");
+                printf("Available Balance: %.2f\n", acc.balance);
+
+            } else {
+
+                acc.balance -= amount;
+
+                fseek(fp, -sizeof(struct Account), SEEK_CUR);
+
+                fwrite(&acc, sizeof(struct Account), 1, fp);
+
+                printf("\nWithdrawal successful!\n");
+                printf("Withdrawn Amount : %.2f\n", amount);
+                printf("Remaining Balance: %.2f\n", acc.balance);
+            }
+
+            break;
+        }
+    }
+
+    fclose(fp);
+
+    if (!found) {
+        printf("\nAccount not found!\n");
+    }
+}
+
+
+
+
+void balanceEnquiry() {
+
+    struct Account acc;
+    FILE *fp;
+
+    int accountNumber;
+    int found = 0;
+
+    fp = fopen(FILE_NAME, "rb");
+
+    if (fp == NULL) {
+        printf("\nNo bank accounts found.\n");
+        return;
+    }
+
+    printf("\nEnter Account Number: ");
+    scanf("%d", &accountNumber);
+
+    while (fread(&acc, sizeof(struct Account), 1, fp)) {
+
+        if (acc.accountNumber == accountNumber) {
+
+            printf("\n====================================\n");
+            printf("          ACCOUNT DETAILS\n");
+            printf("====================================\n");
+            printf("Account Number : %d\n", acc.accountNumber);
+            printf("Account Holder : %s\n", acc.name);
+            printf("Balance        : %.2f\n", acc.balance);
+            printf("====================================\n");
+
+            found = 1;
+            break;
+        }
+    }
+
+    fclose(fp);
+
+    if (!found) {
+        printf("\nAccount not found!\n");
+    }
+}
